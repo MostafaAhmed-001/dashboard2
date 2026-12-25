@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>داشبورد المذاكرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#eef3f6;--card:#fff;--ink:#14213d;--mut:#6b7a90;--line:#dde5ec;--a:#0e7c86;--a2:#e9f5f6;--r:18px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0f1722;--card:#18232f;--ink:#e8eef5;--mut:#8fa1b6;--line:#263444;--a:#36c5d0;--a2:#17313a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;line-height:1.6}
+.wrap{max-width:1100px;margin:auto;padding:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+h1{font-size:1.5rem;font-weight:900;margin:0}
+h2{font-size:1.05rem;margin:0 0 10px;font-weight:700}
+nav{display:flex;gap:6px;overflow-x:auto;padding:4px;background:var(--card);border-radius:999px;border:1px solid var(--line);margin-bottom:14px}
+nav button{flex:1;white-space:nowrap;border:0;background:none;color:var(--mut);font:600 .92rem Cairo;padding:8px 14px;border-radius:999px;cursor:pointer}
+nav button.on{background:var(--a);color:#fff}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat b{display:block;font-size:1.7rem;font-weight:900;line-height:1.2}
+.stat span{color:var(--mut);font-size:.85rem}
+.stat{border-inline-start:5px solid var(--c,var(--a))}
+button,input,select{font-family:Cairo,sans-serif}
+.btn{background:var(--a);color:#fff;border:0;border-radius:12px;padding:8px 14px;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--a2);color:var(--a)}
+.btn.red{background:#fde8e8;color:#c0392b}
+input,select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:.92rem;min-width:0}
+input[type=color]{padding:0;width:38px;height:34px;border-radius:10px;cursor:pointer}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input[type=text],.row>.grow{flex:1;min-width:120px}
+.dn{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
+.dn b{min-width:190px;text-align:center}
+.dn button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;width:36px;height:36px;font-size:1.1rem;cursor:pointer}
+.item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg);margin-bottom:6px;border-inline-start:5px solid var(--c,var(--a))}
+.item.done .t{text-decoration:line-through;opacity:.55}
+.item .t{flex:1}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:1rem}
+.tag{font-size:.75rem;padding:1px 8px;border-radius:99px;background:var(--c);color:#fff}
+.ring{position:relative;width:140px;height:140px;margin:auto}
+.ring svg{transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:900;font-size:1.3rem;line-height:1.2}
+.ring small{font-size:.72rem;color:var(--mut);font-weight:400}
+.timer{font-size:2.6rem;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal div{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.8rem;background:var(--bg);cursor:pointer}
+.cal .h{aspect-ratio:auto;background:none;color:var(--mut);font-weight:700;cursor:default}
+.cal .today{outline:2px solid var(--a)}
+.cal small{font-size:.62rem;opacity:.8}
+.cv{position:relative;height:250px}
+.empty{color:var(--mut);text-align:center;padding:14px;font-size:.9rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:6px;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--c)}
+.sub{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.sub input[type=text]{flex:1;min-width:130px}
+.sub .em{width:56px;text-align:center}
+@media(max-width:560px){.g2{grid-template-columns:1fr}.dn b{min-width:140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>📚 داشبورد المذاكرة</h1><div class="row"><span id="today" class="stat" style="color:var(--mut)"></span><button class="btn ghost" id="th">🌙</button></div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<script>
+const K='studyDash.v1',DN=['سبت','أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة'],MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const PAL=['#0e7c86','#e76f51','#7b5ea7','#e9a23b','#3d8bd9','#4caf7d','#d6457a','#8d6e63'];
+const uid=()=>Math.random().toString(36).slice(2,9),pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const wk=d=>add(d,-((d.getDay()+1)%7));
+const dow=d=>(d.getDay()+1)%7;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=m=>m>=60?Math.floor(m/60)+'س '+(m%60?m%60+'د':''):m+'د';
+function def(){return{subjects:[
+ {id:'s1',name:'Pharmacology',emoji:'💊',color:PAL[0]},{id:'s2',name:'Medicinal Plants',emoji:'🌿',color:PAL[5]},
+ {id:'s3',name:'Pharmaceutics',emoji:'⚗️',color:PAL[2]},{id:'s4',name:'Biochemistry',emoji:'🧬',color:PAL[1]}],
+ sessions:[],tasks:[],exams:[],goal:180,theme:'dark'}}
+let S;try{S=JSON.parse(localStorage.getItem(K))||def()}catch(e){S=def()}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+let tab='day',cur=iso(new Date()),mon=new Date(),charts=[],tm={run:false,sec:1500,t:null,sid:null};
+const sub=id=>S.subjects.find(s=>s.id===id)||{name:'—',emoji:'',color:'#999'};
+const sum=f=>S.sessions.filter(f).reduce((a,s)=>a+s.min,0);
+const dayMin=d=>sum(s=>s.date===d);
+const opts=(sel)=>S.subjects.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${s.emoji} ${esc(s.name)}</option>`).join('');
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function streak(){let n=0,d=new Date();if(!dayMin(iso(d)))d=add(d,-1);while(dayMin(iso(d))>0){n++;d=add(d,-1)}return n}
+function mk(id,cfg){const el=document.getElementById(id);if(!el||!window.Chart)return;Chart.defaults.font.family='Cairo';Chart.defaults.color=css('--mut');
+ charts.push(new Chart(el,Object.assign({options:{responsive:true,maintainAspectRatio:false}},cfg)))}
+const tabs=[['day','اليوم'],['week','الأسبوع'],['month','الشهر'],['exams','التقييمات'],['subj','المواد'],['set','الإعدادات']];
+function nav(){document.getElementById('nav').innerHTML=tabs.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')}
+function stats(items){return `<div class="grid g4" style="margin-bottom:12px">${items.map(i=>`<div class="card stat" style="--c:${i[2]||'var(--a)'}"><b>${i[0]}</b><span>${i[1]}</span></div>`).join('')}</div>`}
+function render(){charts.forEach(c=>c.destroy());charts=[];nav();
+ document.documentElement.dataset.theme=S.theme;document.getElementById('th').textContent=S.theme==='dark'?'☀️':'🌙';
+ const t=new Date();document.getElementById('today').textContent=DN[dow(t)]+' '+t.getDate()+' '+MN[t.getMonth()];
+ document.getElementById('main').innerHTML=V[tab]();(P[tab]||(()=>{}))()}
+const V={},P={};
+
+/* ---------- اليوم ---------- */
+V.day=()=>{const d=pd(cur),m=dayMin(cur),pc=Math.min(1,m/S.goal),C=2*Math.PI*58;
+ const ss=S.sessions.filter(s=>s.date===cur),ts=S.tasks.filter(t=>t.date===cur),dn=ts.filter(t=>t.done).length;
+ return `<div class="dn"><button onclick="cur=iso(add(pd(cur),1));render()">›</button><b>${DN[dow(d)]} ${d.getDate()} ${MN[d.getMonth()]}</b><button onclick="cur=iso(add(pd(cur),-1));render()">‹</button></div>
+ ${stats([[hm(m)||'0د','مذاكرة اليوم'],[hm(sum(s=>s.date>=iso(wk(d))&&s.date<=iso(add(wk(d),6))))||'0د','هذا الأسبوع','#e76f51'],[streak()+' 🔥','أيام متتالية','#e9a23b'],[dn+'/'+ts.length,'مهام منجزة','#7b5ea7']])}
+ <div class="grid g2">
+ <div class="card"><h2>الهدف اليومي</h2><div class="ring"><svg width="140" height="140"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="var(--a)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pc)}"/></svg><div>${Math.round(pc*100)}%<small>من ${hm(S.goal)}</small></div></div></div>
+ <div class="card"><h2>مؤقت التركيز</h2><div class="timer" id="tmr">${pad(Math.floor(tm.sec/60))}:${pad(tm.sec%60)}</div>
+ <div class="row" style="justify-content:center;margin-top:8px"><select id="tsid">${opts(tm.sid)}</select><select id="tdur" onchange="setDur()"><option value="1500">25 د</option><option value="2700">45 د</option><option value="3600">60 د</option><option value="900">15 د</option></select>
+ <button class="btn" onclick="toggleT()">${tm.run?'إيقاف وحفظ':'ابدأ'}</button></div></div>
+ <div class="card"><h2>سجّل وقت مذاكرة</h2><div class="row"><select id="ss">${opts()}</select><input id="sm" type="number" min="1" placeholder="دقائق" style="width:90px"><button class="btn" onclick="addS()">إضافة</button></div>
+ <div style="margin-top:10px">${ss.length?ss.map(s=>`<div class="item" style="--c:${sub(s.sid).color}"><span class="t">${sub(s.sid).emoji} ${esc(sub(s.sid).name)}</span><b>${hm(s.min)}</b><button class="x" onclick="delS('${s.id}')">✕</button></div>`).join(''):'<div class="empty">لسه مفيش جلسات النهاردة، ابدأ بأول جلسة.</div>'}</div></div>
+ <div class="card"><h2>مهام اليوم</h2><div class="row"><input id="tt" type="text" placeholder="اكتب مهمة..." onkeydown="if(event.key==='Enter')addT()"><select id="tsb">${opts()}</select><button class="btn" onclick="addT()">إضافة</button></div>
+ <div style="margin-top:10px">${ts.length?ts.map(t=>`<div class="item ${t.done?'done':''}" style="--c:${sub(t.sid).color}"><input type="checkbox" ${t.done?'checked':''} onchange="togT('${t.id}')"><span class="t">${esc(t.text)}</span><span class="tag" style="--c:${sub(t.sid).color}">${esc(sub(t.sid).name)}</span><button class="x" onclick="delT('${t.id}')">✕</button></div>`).join(''):'<div class="empty">مفيش مهام لليوم ده.</div>'}</div></div></div>`};
+function addS(){const m=+document.getElementById('sm').value;if(m>0){S.sessions.push({id:uid(),date:cur,sid:document.getElementById('ss').value,min:m});save();render()}}
+function delS(id){S.sessions=S.sessions.filter(s=>s.id!==id);save();render()}
+function addT(){const v=document.getElementById('tt').value.trim();if(v){S.tasks.push({id:uid(),date:cur,sid:document.getElementById('tsb').value,text:v,done:false});save();render()}}
+function togT(id){const t=S.tasks.find(x=>x.id===id);t.done=!t.done;save();render()}
+function delT(id){S.tasks=S.tasks.filter(t=>t.id!==id);save();render()}
+function setDur(){if(!tm.run){tm.sec=+document.getElementById('tdur').value;document.getElementById('tmr').textContent=pad(Math.floor(tm.sec/60))+':00'}}
+function toggleT(){
+ if(!tm.run){const sel=document.getElementById('tsid').value;tm.sid=sel;tm.total=tm.sec;tm.run=true;
+  tm.t=setInterval(()=>{tm.sec--;const e=document.getElementById('tmr');if(e)e.textContent=pad(Math.floor(tm.sec/60))+':'+pad(tm.sec%60);if(tm.sec<=0)stopT()},1000);render()}
+ else stopT()}
+function stopT(){clearInterval(tm.t);const done=Math.round((tm.total-tm.sec)/60);tm.run=false;tm.sec=tm.total||1500;
+ if(done>=1){S.sessions.push({id:uid(),date:iso(new Date()),sid:tm.sid,min:done});save()}render()}
+
+/* ---------- الأسبوع ---------- */
+let wOff=0;
+V.week=()=>{const s0=add(wk(new Date()),wOff*7),days=[...Array(7)].map((_,i)=>add(s0,i)),tot=days.reduce((a,d)=>a+dayMin(iso(d)),0);
+ const best=days.reduce((a,d)=>dayMin(iso(d))>dayMin(iso(a))?d:a,days[0]);
+ return `<div class="dn"><button onclick="wOff++;render()">›</button><b>${s0.getDate()} ${MN[s0.getMonth()]} → ${days[6].getDate()} ${MN[days[6].getMonth()]}</b><button onclick="wOff--;render()">‹</button></div>
+ ${stats([[hm(tot)||'0د','إجمالي الأسبوع'],[hm(Math.round(tot/7))||'0د','المتوسط اليومي','#e76f51'],[dayMin(iso(best))?DN[dow(best)]:'—','أنشط يوم','#e9a23b'],[days.filter(d=>dayMin(iso(d))>=S.goal).length+'/7','أيام حققت الهدف','#7b5ea7']])}
+ <div class="grid g2"><div class="card"><h2>المذاكرة يوم بيوم</h2><div class="cv"><canvas id="c1"></canvas></div></div>
+ <div class="card"><h2>توزيع المواد</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+ <div class="card" style="grid-column:1/-1;overflow-x:auto"><h2>جدول الأسبوع (بالدقائق)</h2><table><tr><th>المادة</th>${days.map(d=>`<th>${DN[dow(d)]}<br>${d.getDate()}</th>`).join('')}<th>المجموع</th></tr>
+ ${S.subjects.map(s=>{const v=days.map(d=>sum(x=>x.date===iso(d)&&x.sid===s.id));return `<tr><td style="text-align:start">${s.emoji} ${esc(s.name)}</td>${v.map(n=>`<td style="${n?`background:color-mix(in srgb,${s.color} ${Math.min(60,10+n/3)}%,transparent);font-weight:600`:'color:var(--mut)'}">${n||'·'}</td>`).join('')}<td><b>${v.reduce((a,b)=>a+b,0)}</b></td></tr>`}).join('')}</table></div></div>`};
+P.week=()=>{const s0=add(wk(new Date()),wOff*7),days=[...Array(7)].map((_,i)=>add(s0,i));
+ mk('c1',{type:'bar',data:{labels:days.map(d=>DN[dow(d)]),datasets:S.subjects.map(s=>({label:s.name,backgroundColor:s.color,borderRadius:4,data:days.map(d=>sum(x=>x.date===iso(d)&&x.sid===s.id))}))},options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:css('--line')}}},plugins:{legend:{display:false}}}});
+ const tt=S.subjects.map(s=>sum(x=>x.sid===s.id&&x.date>=iso(s0)&&x.date<=iso(days[6])));
+ mk('c2',{type:'doughnut',data:{labels:S.subjects.map(s=>s.name),datasets:[{data:tt,backgroundColor:S.subjects.map(s=>s.color),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{boxWidth:10}}}}})};
+
+/* ---------- الشهر ---------- */
+V.month=()=>{const y=mon.getFullYear(),m=mon.getMonth(),n=new Date(y,m+1,0).getDate(),off=dow(new Date(y,m,1)),mx=Math.max(S.goal,...[...Array(n)].map((_,i)=>dayMin(iso(new Date(y,m,i+1)))));
+ const p=`${y}-${pad(m+1)}`,tot=sum(s=>s.date.startsWith(p)),act=[...Array(n)].filter((_,i)=>dayMin(iso(new Date(y,m,i+1)))>0).length;
+ let cells=DN.map(d=>`<div class="h">${d}</div>`).join('')+'<div style="background:none;cursor:default"></div>'.repeat(off);
+ for(let i=1;i<=n;i++){const k=iso(new Date(y,m,i)),v=dayMin(k);cells+=`<div class="${k===iso(new Date())?'today':''}" style="${v?`background:color-mix(in srgb,var(--a) ${15+70*v/mx}%,var(--card));color:${v/mx>.55?'#fff':'inherit'}`:''}" onclick="cur='${k}';tab='day';render()" title="${v} دقيقة">${i}<small>${v?hm(v):''}</small></div>`}
+ return `<div class="dn"><button onclick="mon=new Date(y0(),m0()+1,1);render()">›</button><b>${MN[m]} ${y}</b><button onclick="mon=new Date(y0(),m0()-1,1);render()">‹</button></div>
+ ${stats([[hm(tot)||'0د','إجمالي الشهر'],[act+'/'+n,'أيام مذاكرة','#e76f51'],[hm(act?Math.round(tot/act):0)||'0د','متوسط يوم المذاكرة','#e9a23b']])}
+ <div class="grid g2"><div class="card"><h2>خريطة الشهر (اضغط على يوم)</h2><div class="cal">${cells}</div></div>
+ <div class="grid"><div class="card"><h2>المنحنى اليومي</h2><div class="cv" style="height:200px"><canvas id="c1"></canvas></div></div>
+ <div class="card"><h2>المواد خلال الشهر</h2><div class="cv" style="height:200px"><canvas id="c2"></canvas></div></div></div></div>`};
+const y0=()=>mon.getFullYear(),m0=()=>mon.getMonth();
+P.month=()=>{const y=y0(),m=m0(),n=new Date(y,m+1,0).getDate(),p=`${y}-${pad(m+1)}`;
+ mk('c1',{type:'line',data:{labels:[...Array(n)].map((_,i)=>i+1),datasets:[{data:[...Array(n)].map((_,i)=>dayMin(iso(new Date(y,m,i+1)))),borderColor:css('--a'),backgroundColor:css('--a')+'33',fill:true,tension:.35,pointRadius:2},{data:Array(n).fill(S.goal),borderColor:'#e9a23b',borderDash:[5,5],pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:css('--line')},beginAtZero:true}}}});
+ mk('c2',{type:'bar',data:{labels:S.subjects.map(s=>s.name),datasets:[{data:S.subjects.map(s=>Math.round(sum(x=>x.sid===s.id&&x.date.startsWith(p))/60*10)/10),backgroundColor:S.subjects.map(s=>s.color),borderRadius:8}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:css('--line')},title:{display:true,text:'ساعات'}},y:{grid:{display:false}}}}})};
+
+/* ---------- التقييمات ---------- */
+V.exams=()=>{const ex=[...S.exams].sort((a,b)=>a.date.localeCompare(b.date)),td=iso(new Date()),done=ex.filter(e=>e.score!==''&&e.score!=null),
+ up=ex.filter(e=>(e.score===''||e.score==null)&&e.date>=td),avg=done.length?Math.round(done.reduce((a,e)=>a+e.score/e.max*100,0)/done.length):null;
+ return `${stats([[avg===null?'—':avg+'%','متوسط الدرجات'],[done.length,'تقييمات اتصححت','#e76f51'],[up.length?Math.max(0,Math.round((pd(up[0].date)-pd(td))/864e5))+' يوم':'—','لحد أقرب امتحان','#e9a23b']])}
+ <div class="card" style="margin-bottom:12px"><h2>إضافة تقييم / امتحان</h2><div class="row"><input id="en" type="text" placeholder="اسم التقييم (كويز، ميد، فاينل...)"><select id="es">${opts()}</select><input id="ed" type="date" value="${td}"><input id="esc" type="number" placeholder="درجتك" style="width:90px"><input id="emx" type="number" placeholder="من" value="20" style="width:70px"><button class="btn" onclick="addE()">إضافة</button></div><div class="empty" style="padding:4px;text-align:start">سيب «درجتك» فاضية لو الامتحان لسه جاي.</div></div>
+ <div class="grid g2"><div class="card"><h2>تطور الدرجات %</h2><div class="cv"><canvas id="c1"></canvas></div></div><div class="card"><h2>المتوسط لكل مادة</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+ <div class="card" style="grid-column:1/-1"><h2>كل التقييمات</h2>${ex.length?ex.map(e=>{const p=e.score===''||e.score==null?null:Math.round(e.score/e.max*100),dl=Math.round((pd(e.date)-pd(td))/864e5);return `<div class="item" style="--c:${sub(e.sid).color}"><div class="t"><b>${esc(e.name)}</b> <span class="tag" style="--c:${sub(e.sid).color}">${esc(sub(e.sid).name)}</span><div style="font-size:.8rem;color:var(--mut)">${e.date}${p===null?(dl>=0?` · بعد ${dl} يوم`:' · فات'):''}</div>${p!==null?`<div class="bar" style="--c:${sub(e.sid).color}"><i style="width:${p}%"></i></div>`:''}</div>
+ ${p===null?`<input type="number" placeholder="درجتك" style="width:80px" onchange="setSc('${e.id}',this.value)">`:`<b>${e.score}/${e.max} (${p}%)</b>`}<button class="x" onclick="delE('${e.id}')">✕</button></div>`}).join(''):'<div class="empty">لسه مضفتش تقييمات.</div>'}</div></div>`};
+P.exams=()=>{const dn=S.exams.filter(e=>e.score!==''&&e.score!=null).sort((a,b)=>a.date.localeCompare(b.date));
+ mk('c1',{type:'line',data:{labels:dn.map(e=>e.name),datasets:[{data:dn.map(e=>Math.round(e.score/e.max*100)),borderColor:css('--a'),backgroundColor:css('--a')+'33',fill:true,tension:.3,pointBackgroundColor:dn.map(e=>sub(e.sid).color),pointRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,grid:{color:css('--line')}},x:{grid:{display:false}}}}});
+ const av=S.subjects.map(s=>{const l=dn.filter(e=>e.sid===s.id);return l.length?Math.round(l.reduce((a,e)=>a+e.score/e.max*100,0)/l.length):0});
+ mk('c2',{type:S.subjects.length>=3?'radar':'bar',data:{labels:S.subjects.map(s=>s.name),datasets:[{data:av,borderColor:css('--a'),backgroundColor:css('--a')+'40',pointBackgroundColor:S.subjects.map(s=>s.color)}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:S.subjects.length>=3?{r:{min:0,max:100,grid:{color:css('--line')},angleLines:{color:css('--line')}}}:{y:{min:0,max:100}}}})};
+function addE(){const n=document.getElementById('en').value.trim();if(!n)return;const sc=document.getElementById('esc').value;
+ S.exams.push({id:uid(),name:n,sid:document.getElementById('es').value,date:document.getElementById('ed').value,score:sc===''?'':+sc,max:+document.getElementById('emx').value||100});save();render()}
+function setSc(id,v){if(v==='')return;S.exams.find(e=>e.id===id).score=+v;save();render()}
+function delE(id){S.exams=S.exams.filter(e=>e.id!==id);save();render()}
+
+/* ---------- المواد ---------- */
+V.subj=()=>`<div class="card"><h2>مواد الدراسة (غيّر الاسم واللون والإيموجي براحتك)</h2>
+ ${S.subjects.map(s=>`<div class="sub"><input class="em" type="text" value="${esc(s.emoji)}" maxlength="3" onchange="upS('${s.id}','emoji',this.value)"><input type="text" value="${esc(s.name)}" onchange="upS('${s.id}','name',this.value)"><input type="color" value="${s.color}" onchange="upS('${s.id}','color',this.value)"><button class="btn red" onclick="delSub('${s.id}')">حذف</button></div>`).join('')}
+ <button class="btn" onclick="addSub()">+ مادة جديدة</button></div>`;
+function upS(id,k,v){sub(id)[k]=v;save()}
+function addSub(){S.subjects.push({id:uid(),name:'مادة جديدة',emoji:'📖',color:PAL[S.subjects.length%PAL.length]});save();render()}
+function delSub(id){if(S.subjects.length<2)return alert('لازم تفضل مادة واحدة على الأقل');if(!confirm('هتتمسح المادة وكل جلساتها ومهامها وتقييماتها. متأكد؟'))return;
+ S.subjects=S.subjects.filter(s=>s.id!==id);['sessions','tasks','exams'].forEach(k=>S[k]=S[k].filter(x=>x.sid!==id));save();render()}
+
+/* ---------- الإعدادات ---------- */
+V.set=()=>`<div class="grid g2"><div class="card"><h2>الهدف اليومي</h2><div class="row"><input id="gl" type="number" min="10" value="${S.goal}" style="width:100px"> دقيقة<button class="btn" onclick="S.goal=+document.getElementById('gl').value||180;save();render()">حفظ</button></div></div>
+ <div class="card"><h2>نسخة احتياطية</h2><div class="row"><button class="btn" onclick="exp()">تصدير ملف</button><label class="btn ghost">استيراد<input type="file" accept=".json" hidden onchange="imp(event)"></label></div><div class="empty" style="text-align:start;padding:6px 0">البيانات محفوظة في متصفحك على نفس الجهاز، فاعمل تصدير من وقت للتاني.</div></div>
+ <div class="card"><h2>بيانات تجريبية</h2><div class="row"><button class="btn ghost" onclick="demo()">حمّل بيانات تجريبية</button><button class="btn red" onclick="if(confirm('مسح كل الجلسات والمهام والتقييمات؟')){S.sessions=[];S.tasks=[];S.exams=[];save();render()}">امسح كل السجلات</button></div></div></div>`;
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='study-dashboard-backup.json';a.click()}
+function imp(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{S=Object.assign(def(),JSON.parse(t));save();render()}catch(x){alert('الملف مش صالح')}})}
+function demo(){const t=new Date();for(let i=0;i<40;i++){const d=iso(add(t,-i));if(Math.random()<.78)for(let j=0;j<1+Math.floor(Math.random()*2);j++)S.sessions.push({id:uid(),date:d,sid:S.subjects[Math.floor(Math.random()*S.subjects.length)].id,min:20+Math.floor(Math.random()*8)*10})}
+ S.subjects.forEach((s,i)=>{S.exams.push({id:uid(),name:'كويز '+(i+1),sid:s.id,date:iso(add(t,-30+i*6)),score:12+Math.floor(Math.random()*8),max:20});});
+ S.exams.push({id:uid(),name:'ميدتيرم',sid:S.subjects[0].id,date:iso(add(t,12)),score:'',max:40});
+ S.tasks.push({id:uid(),date:iso(t),sid:S.subjects[0].id,text:'مراجعة المحاضرة',done:true},{id:uid(),date:iso(t),sid:S.subjects[1].id,text:'حل أسئلة الشابتر',done:false});save();render()}
+/* ---------- إضافات: لوحتي، المهام، الأهداف، الصحة والعادات ---------- */
+const extra=()=>({habits:['قراءة','تمرين','نوم بدري','2 لتر مياه','إنجليزي'].map(n=>({id:uid(),name:n,log:{}})),health:{},
+ goals:[{id:uid(),g:'q',name:'ختم منهج الترم',pct:40,due:''},{id:uid(),g:'long',name:'إتقان الإنجليزي',pct:30,due:''},{id:uid(),g:'proj',name:'ملخصات المحاضرات',pct:55,due:''}],
+ balance:[['مذاكرة',7],['صحة',6],['تعلّم',5],['أسرة',8],['راحة',5]]});
+const fill=()=>{const e=extra();for(const k in e)if(!S[k])S[k]=e[k]};
+const last=n=>[...Array(n)].map((_,i)=>iso(add(new Date(),i-n+1)));
+const wdays=()=>[...Array(7)].map((_,i)=>iso(add(wk(new Date()),i)));
+const hv=(d,k)=>(S.health[d]||{})[k]??null;
+const stat=t=>t.done?'خلص':t.date<iso(new Date())?'متأخر':t.status||'لسه';
+const SC={'خلص':'#22a06b','شغال':'#7b5ea7','متأخر':'#d9485f','لسه':'#6b7a90'};
+const opt=(l,v)=>l.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
+const card=(t,b,full)=>`<div class="card"${full?' style="grid-column:1/-1;overflow-x:auto"':''}><h2>${t}</h2>${b}</div>`;
+const cv=id=>`<div class="cv" style="height:210px"><canvas id="${id}"></canvas></div>`;
+const act=d=>dayMin(d)/60+S.habits.filter(h=>h.log[d]).length*.5+S.tasks.filter(t=>t.date===d&&t.done).length*.5;
+const cfg=o=>Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}},o);
+
+tabs.unshift(['home','لوحتي']);tabs.splice(5,0,['tasks','المهام'],['goals','الأهداف'],['health','الصحة والعادات']);tab='home';
+
+V.home=()=>{fill();const t=iso(new Date()),w=wdays(),habD=S.habits.filter(h=>h.log[t]).length;
+ const rings=[[dayMin(t)/S.goal,'#a3e635','المذاكرة',hm(dayMin(t))],[(hv(t,'sleep')||0)/8,'#60a5fa','النوم',(hv(t,'sleep')||0)+' س'],[habD/(S.habits.length||1),'#fb7a5c','العادات',habD+'/'+S.habits.length]];
+ const wt=S.tasks.filter(x=>w.includes(x.date)),done=wt.filter(x=>x.done).length+S.habits.reduce((a,h)=>a+w.filter(d=>h.log[d]).length,0),all=wt.length+S.habits.length*7,pc=all?Math.round(done/all*100):0;
+ const days=[...Array(84)].map((_,i)=>iso(add(wk(new Date()),i-77)));
+ return `<div class="grid g2">
+ ${card('حلقات النهاردة',`<div class="row" style="justify-content:space-around"><svg width="150" height="150" style="transform:rotate(-90deg)">${rings.map((r,i)=>{const R=64-i*16,C=2*Math.PI*R;return `<circle cx="75" cy="75" r="${R}" fill="none" stroke="${r[1]}" stroke-opacity=".18" stroke-width="12"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${r[1]}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*Math.min(1,r[0])} ${C}"/>`}).join('')}</svg><div>${rings.map(r=>`<div><span style="color:${r[1]}">●</span> ${r[2]}: <b>${r[3]}</b></div>`).join('')}</div></div>`)}
+ ${card('إنجاز الأسبوع',`<div style="text-align:center"><svg viewBox="0 0 200 110" width="220"><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="var(--line)" stroke-width="16" stroke-linecap="round"/><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="#a3e635" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="${pc} 200" opacity="${pc?1:0}"/><text x="100" y="95" text-anchor="middle" fill="currentColor" font-size="30" font-weight="900">${pc}%</text></svg><div>${done} من ${all}</div></div>`)}
+ ${card('توازن الحياة (من 10)',cv('c1')+`<div class="row">${S.balance.map((b,i)=>`<label>${b[0]} <input type="number" min="0" max="10" value="${b[1]}" style="width:60px" onchange="S.balance[${i}][1]=+this.value;save();render()"></label>`).join('')}</div>`)}
+ ${card('الالتزام آخر 12 أسبوع',`<div style="display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px">${days.map(d=>{const a=act(d);return `<i title="${d}" style="aspect-ratio:1;border-radius:5px;background:${a?`color-mix(in srgb,#84cc16 ${Math.min(100,30+a*15)}%,var(--card))`:'var(--line)'}"></i>`}).join('')}</div>`)}</div>`};
+P.home=()=>mk('c1',{type:'radar',data:{labels:S.balance.map(b=>b[0]),datasets:[{data:S.balance.map(b=>b[1]),borderColor:'#6c8cff',backgroundColor:'#6c8cff66'}]},options:cfg({scales:{r:{min:0,max:10,ticks:{display:false},grid:{color:css('--line')},angleLines:{color:css('--line')}}}})});
+
+V.tasks=()=>`<div class="grid g2">${card('المهام حسب الحالة',cv('c1'))}${card('المهام حسب المادة',cv('c2'))}
+ ${card('كل المهام',`<button class="btn" onclick="S.tasks.push({id:uid(),date:iso(new Date()),sid:S.subjects[0].id,text:'مهمة جديدة',done:false});save();render()">+ مهمة</button><table><tr><th>المهمة</th><th>الأولوية</th><th>التاريخ</th><th>الحالة</th><th>المادة</th><th></th></tr>${[...S.tasks].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<tr><td><input type="text" value="${esc(t.text)}" onchange="upT('${t.id}','text',this.value)"></td><td><select style="color:${t.pri==='مهم'?'#d9485f':'inherit'}" onchange="upT('${t.id}','pri',this.value)">${opt(['عادي','مهم'],t.pri)}</select></td><td><input type="date" value="${t.date}" onchange="upT('${t.id}','date',this.value)"></td><td><select style="background:${SC[stat(t)]};color:#fff" onchange="upT('${t.id}','status',this.value)">${opt(stat(t)==='متأخر'?['متأخر','لسه','شغال','خلص']:['لسه','شغال','خلص'],stat(t))}</select></td><td><select onchange="upT('${t.id}','sid',this.value)">${opts(t.sid)}</select></td><td><button class="x" onclick="delT('${t.id}')">✕</button></td></tr>`).join('')}</table>`,1)}</div>`;
+function upT(id,k,v){const t=S.tasks.find(x=>x.id===id);t[k]=v;if(k==='status')t.done=v==='خلص';save();render()}
+P.tasks=()=>{const d=(id,l,n,c)=>mk(id,{type:'doughnut',data:{labels:l,datasets:[{data:n,backgroundColor:c,borderWidth:0}]},options:cfg({cutout:'60%',plugins:{legend:{position:'right'}}})});
+ d('c1',Object.keys(SC),Object.keys(SC).map(k=>S.tasks.filter(t=>stat(t)===k).length),Object.values(SC));
+ d('c2',S.subjects.map(s=>s.name),S.subjects.map(s=>S.tasks.filter(t=>t.sid===s.id).length),S.subjects.map(s=>s.color))};
+
+const GR=[['q','خطة الـ 3 شهور','#2dd4bf'],['long','الخطة البعيدة','#a78bfa'],['proj','المشاريع','#e879a0']];
+V.goals=()=>{fill();return `<div class="grid g2">${GR.map(([g,n,c])=>card(n,S.goals.filter(x=>x.g===g).map(x=>`<div style="margin-bottom:12px"><div class="row"><input type="text" value="${esc(x.name)}" onchange="upG('${x.id}','name',this.value)"><input type="number" min="0" max="100" value="${x.pct}" style="width:65px" onchange="upG('${x.id}','pct',Math.max(0,Math.min(100,+this.value)))">%<input type="date" value="${x.due}" onchange="upG('${x.id}','due',this.value)"><button class="x" onclick="S.goals=S.goals.filter(y=>y.id!=='${x.id}');save();render()">✕</button></div><div class="bar" style="--c:${c}"><i style="width:${x.pct}%"></i></div><small style="color:var(--mut)">${x.pct>=100?'خلص ✅':x.due&&x.due<iso(new Date())?'متأخر':'مستمر'}</small></div>`).join('')+`<button class="btn ghost" onclick="S.goals.push({id:uid(),g:'${g}',name:'هدف جديد',pct:0,due:''});save();render()">+ إضافة</button>`,g==='proj')).join('')}</div>`};
+function upG(id,k,v){S.goals.find(x=>x.id===id)[k]=v;save();render()}
+
+const HK=[['sleep','ساعات النوم','#a78bfa','line'],['steps','الخطوات','#2dd4bf','bar'],['hr','نبض الراحة','#fb923c','line'],['weight','الوزن (كجم)','#fb7a5c','line']];
+V.health=()=>{fill();const t=iso(new Date()),w=wdays();return `<div class="grid g2">
+ ${card('سجّل قياسات يوم',`<div class="row"><input type="date" id="hd" value="${t}">${HK.map(k=>`<input type="number" step="any" id="h_${k[0]}" placeholder="${k[1]}" style="width:120px">`).join('')}<button class="btn" onclick="addH()">حفظ</button></div>`,1)}
+ ${HK.map(k=>card(k[1]+(k[0]==='weight'?' آخر 12 أسبوع':' آخر 7 أيام'),cv('h'+k[0]))).join('')}
+ ${card('عادات الأسبوع',`<table><tr><th>العادة</th>${w.map(d=>`<th>${DN[dow(pd(d))]}</th>`).join('')}<th></th><th></th></tr>${S.habits.map((h,i)=>`<tr><td><input type="text" value="${esc(h.name)}" onchange="S.habits[${i}].name=this.value;save()"></td>${w.map(d=>`<td><input type="checkbox" ${h.log[d]?'checked':''} onchange="S.habits[${i}].log['${d}']=this.checked;save();render()"></td>`).join('')}<td><b>${w.filter(d=>h.log[d]).length}/7</b></td><td><button class="x" onclick="S.habits.splice(${i},1);save();render()">✕</button></td></tr>`).join('')}</table><button class="btn ghost" onclick="S.habits.push({id:uid(),name:'عادة جديدة',log:{}});save();render()">+ عادة</button>`,1)}</div>`};
+function addH(){const d=document.getElementById('hd').value,o=S.health[d]||{};HK.forEach(k=>{const v=document.getElementById('h_'+k[0]).value;if(v!=='')o[k[0]]=+v});S.health[d]=o;save();render()}
+P.health=()=>HK.forEach(([k,n,c,type])=>{const d=k==='weight'?last(84).filter(x=>hv(x,k)!==null):last(7);
+ mk('h'+k,{type,data:{labels:d.map(x=>x.slice(5)),datasets:[{data:d.map(x=>hv(x,k)),borderColor:c,backgroundColor:type==='bar'?c:c+'33',fill:true,tension:.3,spanGaps:true,borderRadius:8}]},options:cfg({})})});
+
+const demo0=demo;demo=function(){fill();last(84).forEach((d,i)=>{S.health[d]={sleep:+(5.5+Math.random()*2.5).toFixed(1),steps:4000+Math.floor(Math.random()*6000),hr:60+Math.floor(Math.random()*8),weight:+(84-i*.03+Math.random()*.4).toFixed(1)};S.habits.forEach(h=>h.log[d]=Math.random()<.65)});demo0()};
+fill();
+document.getElementById('th').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';save();render()};
+render();
+</script>
+</body>
+</html>
